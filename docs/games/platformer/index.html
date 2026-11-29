@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ToadTheGreatest Platformer</title>
+    <style>
+        html, body {
+            overflow: hidden;
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #444;
+            color: #fff;
+        }
+
+        .container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: calc(100vh - 48px);
+        }
+
+        .background {
+            display: flex;
+            justify-content: center;
+            background-color: #222;
+            border-radius: 30px;
+            width: 80vw;
+            height: 80vh;
+            padding: 20px;
+            align-content: center;
+            vertical-align: middle;
+            align-items: center;
+        }
+
+        h1 {
+            padding: 10px;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: transparent;
+            color: white;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .nav-links a {
+            color: #aaa;
+            text-decoration: none;
+        }
+
+        .nav-links a:hover {
+            color: #fff;
+            text-decoration: none;
+        }
+
+        .nav-links a.active {
+            text-decoration: underline;
+        }
+
+        .menu-toggle {
+            display: none;
+            font-size: 1.5rem;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            z-index: 1001;
+        }
+
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+
+            .nav-links {
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100vh;
+                width: 260px;
+                background: #333;
+                flex-direction: column;
+                padding: 4.5rem 2rem 2rem;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+                z-index: 1000;
+            }
+
+            .nav-links.open {
+                transform: translateX(0);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .nav-links {
+                width: 100%;
+            }
+        }
+
+        #gamecanvas {
+            align-self: center;
+            height: 100%;
+            width: auto;
+            aspect-ratio: 128 / 256;
+
+        }
+
+        #game-wrapper {
+            position: relative;
+            /* height: 100%;
+            aspect-ratio: 128 / 256; */
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #gamecanvas {
+            display: block;
+            height: 100%;
+            width: auto;
+            aspect-ratio: 128 / 256;
+            background: #111;
+        }
+
+        /* Floating semi-transparent mobile controls along the bottom edges */
+        .control-btn, input, label {
+            position: absolute;
+            bottom: 8px;
+            width: 64px;
+            height: 64px;
+            background: rgba(0, 0, 0, 0.6);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            outline: none;
+            touch-action: manipulation;
+        }
+
+        .control-btn:active:hover {
+            background: rgba(0, 150, 255, 0.8);
+        }
+
+        #btn-left {
+            left: 8px;
+        }
+
+        #btn-right {
+            left: 86px;
+        }
+
+        #btn-jump {
+            right: 8px;
+        }
+        #autojump {
+            top: 20px;
+            left: 8px;
+            width: 32px;
+            height: 32px;
+        }
+        label {
+            top: 8px;
+            left: 46px;
+            border-color: transparent;
+            background-color: transparent;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">☰</button>
+        <ul class="nav-links">
+            <li><a href="../../">Home</a></li>
+            <li><a href="../../socials/">Socials</a></li>
+            <li><a href="../../happenings">Happenings</a></li>
+            <li><a href="../../songs/">Songs</a></li>
+            <li><a class="active" href="../../github-pages/">Websites</a></li>
+            <li><a class="active" href="../">Games</a></li>
+        </ul>
+    </nav>
+    <div class="container">
+        <div class="background">
+            <div id="game-wrapper">
+                <input type="checkbox" name="autojump" id="autojump"><label for="autojump">AutoJump</label>
+                <canvas id="gamecanvas" width=128 height=256></canvas>
+                <button class="control-btn" id="btn-left">◀</button>
+                <button class="control-btn" id="btn-right">▶</button>
+                <button class="control-btn" id="btn-jump">▲</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const toggleButton = document.querySelector('.menu-toggle');
+        const navLinks = document.querySelector('.nav-links');
+
+        toggleButton.addEventListener('click', () => {
+            const isOpen = navLinks.classList.toggle('open');
+            toggleButton.setAttribute('aria-expanded', isOpen);
+            toggleButton.textContent = isOpen ? '✕' : '☰'; // Switches icon to X when open
+        });
+
+        {
+            const canvas = document.getElementById("gamecanvas");
+            const ctx = canvas.getContext("2d");
+
+            const TILE_SIZE = 16;
+
+            // Physics Constants
+            const ACCEL = 0.4;       // Horizontal speed gained per frame
+            const FRICTION = 0.8;    // Slows player down when not pressing left/right
+            const MAX_SPEED = 2.5;   // Top horizontal speed
+            const GRAVITY = 0.25;    // Downward pull per frame
+            const JUMP_FORCE = -5.5; // Upward velocity applied on jump
+
+            const pl = {
+                st: { x: 20, y: canvas.height - 30 },
+                pos: { x: 20, y: canvas.height - 30 },
+                vel: { x: 0, y: 0 },
+                sts: { sz: 10, cl: "#0000ff", lvl: 0 },
+                velynextframe: 0,
+                coyotejump: 0,      // Tracks if the player is standing on a block
+            };
+
+            // Track held keys/buttons
+            const input = { left: false, right: false, up: false };
+            var auto_jump = document.getElementById("autojump").checked;
+
+            // Level Grid (1 = solid platform/wall, 0 = empty)
+            const levels = [
+                [
+                    [1, 1, 1, 1, 1, 1, 1, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 3, 1],
+                    [1, 1, 1, 1, 1, 1, 1, 1]
+                ],
+                [
+                    [1, 1, 1, 1, 1, 1, 1, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 3, 1],
+                    [1, 0, 0, 0, 1, 1, 1, 1],
+                    [1, 0, 0, 0, 1, 1, 1, 1],
+                    [1, 0, 0, 0, 1, 1, 1, 1],
+                    [1, 1, 1, 1, 1, 1, 1, 1]
+                ],
+                [
+                    [1, 1, 1, 1, 1, 1, 1, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 3, 1],
+                    [1, 0, 0, 0, 0, 1, 1, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 1, 1, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 1, 1, 1, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 1, 1],
+                    [1, 0, 1, 1, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 1, 1, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 1, 1, 1, 1, 1, 1, 1]
+                ],
+                [
+                    [1, 1, 1, 1, 1, 1, 1, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 3, 1],
+                    [1, 0, 0, 0, 0, 1, 1, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 1, 1, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 1, 1, 1, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 1, 1],
+                    [1, 0, 1, 1, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 0, 0, 1],
+                    [1, 0, 0, 0, 0, 2, 0, 1],
+                    [1, 1, 1, 1, 1, 1, 1, 1]
+                ],
+            ];
+
+            // --- COLLISION FUNCTIONS ---
+
+            function checkRectOverlap(r1, r2) {
+                return (
+                    r1.x < r2.x + r2.w &&
+                    r1.x + r1.w > r2.x &&
+                    r1.y < r2.y + r2.h &&
+                    r1.y + r1.h > r2.y
+                );
+            }
+
+            // Returns the colliding block object, or null if clear
+            function getCollidingBlock(nextX, nextY) {
+                const level = levels[pl.sts.lvl]
+                const playerBox = { x: nextX, y: nextY, w: pl.sts.sz, h: pl.sts.sz };
+
+                for (let row = 0; row < level.length; row++) {
+                    for (let col = 0; col < level[row].length; col++) {
+                        if (level[row][col] === 1) {
+                            const blockBox = {
+                                x: col * TILE_SIZE,
+                                y: row * TILE_SIZE,
+                                w: TILE_SIZE,
+                                h: TILE_SIZE
+                            };
+                            if (checkRectOverlap(playerBox, blockBox)) {
+                                return blockBox;
+                            }
+                        }
+                        if (level[row][col] === 2) {
+                            const blockBox = {
+                                x: col * TILE_SIZE,
+                                y: row * TILE_SIZE,
+                                w: TILE_SIZE,
+                                h: TILE_SIZE
+                            };
+                            if (checkRectOverlap(playerBox, blockBox)) {
+                                pl.velynextframe = JUMP_FORCE * 1.2
+                            }
+                        }
+                        if (level[row][col] === 3) {
+                            const blockBox = {
+                                x: col * TILE_SIZE + (TILE_SIZE - 5),
+                                y: row * TILE_SIZE,
+                                w: 5,
+                                h: TILE_SIZE
+                            };
+                            if (checkRectOverlap(playerBox, blockBox)) {
+                                pl.nextlevel = true;
+                            }
+                        }
+                    }
+                }
+                return null;
+            }
+
+            // --- DRAWING & PHYSICS TICK ---
+
+            function drawLevel() {
+                const level = levels[pl.sts.lvl]
+                for (let row = 0; row < level.length; row++) {
+                    for (let col = 0; col < level[row].length; col++) {
+                        if (level[row][col] === 1) {
+                            ctx.fillStyle = "#333333";
+                            ctx.fillRect(col * TILE_SIZE, row * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                        }
+                        if (level[row][col] === 2) {
+                            ctx.fillStyle = "#ffff00";
+                            ctx.fillRect(col * TILE_SIZE, row * TILE_SIZE + (TILE_SIZE - 5), TILE_SIZE, 5);
+                        }
+                        if (level[row][col] === 3) {
+                            ctx.fillStyle = "#00ff00";
+                            ctx.fillRect(col * TILE_SIZE + (TILE_SIZE - 5), row * TILE_SIZE, 5, TILE_SIZE);
+                        }
+                    }
+                }
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                drawLevel();
+
+                ctx.fillStyle = pl.sts.cl;
+                ctx.fillRect(pl.pos.x, pl.pos.y, pl.sts.sz, pl.sts.sz);
+            }
+
+            function tick() {
+                if (pl.nextlevel) {pl.sts.lvl += 1; pl.sts.lvl %= levels.length; pl.nextlevel = false; pl.pos.x = pl.st.x; pl.pos.y = pl.st.y; pl.vel.x = 0; pl.vel.y = 0; pl.coyotejump = 0;}
+                auto_jump = document.getElementById("autojump").checked;
+                // 1. Horizontal Acceleration & Friction
+                if (pl.velynextframe !== 0) {pl.vel.y = pl.velynextframe; pl.velynextframe = 0;}
+                
+                if (input.left) pl.vel.x -= ACCEL;
+                if (input.right) pl.vel.x += ACCEL;
+
+                if (!input.left && !input.right) {
+                    pl.vel.x *= FRICTION;
+                    if (Math.abs(pl.vel.x) < 0.05) pl.vel.x = 0; // Snap to full stop
+                }
+
+                // Clamp to max horizontal speed
+                pl.vel.x = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, pl.vel.x));
+
+                // 2. Jumping & Gravity
+                if ((input.up || (auto_jump && pl.coyotejump === 3)) && pl.coyotejump > 0) {
+                    pl.coyotejump = 0;
+                    pl.vel.y = JUMP_FORCE;
+                    pl.grounded = false;
+                }
+                pl.vel.y += GRAVITY;
+
+                // 3. Apply X Movement & Snap to Walls on Collision
+                const hitX = getCollidingBlock(pl.pos.x + pl.vel.x, pl.pos.y);
+                if (!hitX) {
+                    pl.pos.x += pl.vel.x;
+                } else {
+                    if (pl.vel.x > 0) pl.pos.x = hitX.x - pl.sts.sz; // Hit left side of block
+                    if (pl.vel.x < 0) pl.pos.x = hitX.x + hitX.w;    // Hit right side of block
+                    pl.vel.x = 0;
+                }
+
+                // 4. Apply Y Movement & Snap to Floors/Ceilings on Collision
+                pl.grounded = false;
+                const hitY = getCollidingBlock(pl.pos.x, pl.pos.y + pl.vel.y);
+                if (!hitY) {
+                    pl.pos.y += pl.vel.y;
+                } else {
+                    if (pl.vel.y > 0) {
+                        pl.pos.y = hitY.y - pl.sts.sz; // Landed on top of block
+                        pl.coyotejump = 5;
+                    } else if (pl.vel.y < 0) {
+                        pl.pos.y = hitY.y + hitY.h;    // Bonked head on bottom of block
+                    }
+                    pl.vel.y = 0;
+                }
+                if (pl.coyotejump > 0) { pl.coyotejump--; }
+            }
+
+            // --- KEYBOARD & MOBILE INPUTS ---
+
+            window.addEventListener("keydown", (e) => {
+                if (e.key === "ArrowLeft") input.left = true;
+                if (e.key === "ArrowRight") input.right = true;
+                if (e.key === "ArrowUp") input.up = true;
+                if (e.key === "a") input.left = true;
+                if (e.key === "d") input.right = true;
+                if (e.key === "w") input.up = true;
+                if (e.key === "A") input.left = true;
+                if (e.key === "D") input.right = true;
+                if (e.key === "W") input.up = true;
+            });
+
+            window.addEventListener("keyup", (e) => {
+                if (e.key === "ArrowLeft") input.left = false;
+                if (e.key === "ArrowRight") input.right = false;
+                if (e.key === "ArrowUp") input.up = false;
+                if (e.key === "a") input.left = false;
+                if (e.key === "d") input.right = false;
+                if (e.key === "w") input.up = false;
+                if (e.key === "A") input.left = false;
+                if (e.key === "D") input.right = false;
+                if (e.key === "W") input.up = false;
+            });
+
+            function bindTouchControl(btnId, inputKey) {
+                const btn = document.getElementById(btnId);
+
+                const press = (e) => { e.preventDefault(); input[inputKey] = true; };
+                const release = (e) => { e.preventDefault(); input[inputKey] = false; };
+
+                btn.addEventListener("touchstart", press, { passive: false });
+                btn.addEventListener("touchend", release);
+                btn.addEventListener("mousedown", press);
+                btn.addEventListener("mouseup", release);
+                btn.addEventListener("mouseleave", release);
+            }
+
+            bindTouchControl("btn-left", "left");
+            bindTouchControl("btn-right", "right");
+            bindTouchControl("btn-jump", "up");
+
+            // --- GAME LOOP ---
+            function loop() {
+                tick();
+                draw();
+                requestAnimationFrame(loop);
+            }
+            loop();
+        }
+    </script>
+</body>
+
+</html>
