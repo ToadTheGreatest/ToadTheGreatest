@@ -7,7 +7,6 @@
     <style>
         html,
         body {
-            overflow: hidden;
             height: 100%;
         }
 
@@ -518,28 +517,6 @@
             }
             loop();
         }
-        function isMobileOrTablet() {
-            // Checks for touch screen and typical mobile/tablet widths
-            return (('ontouchstart' in window) || (navigator.maxTouchPoints > 0)) && window.innerWidth <= 1024;
-        }
-
-        function enterMobileFullscreen() {
-            if (!isMobileOrTablet()) return; // Do nothing on desktop
-
-            const elem = document.documentElement; // Makes the whole page fullscreen
-
-            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-                if (elem.requestFullscreen) {
-                    elem.requestFullscreen().catch(err => console.log(err));
-                } else if (elem.webkitRequestFullscreen) { // Older Safari/Android support
-                    elem.webkitRequestFullscreen();
-                }
-            }
-        }
-
-        // Triggers automatically on the first tap anywhere on the screen
-        document.addEventListener('pointerdown', enterMobileFullscreen, { once: true });
-
     </script>
 </body>
 
