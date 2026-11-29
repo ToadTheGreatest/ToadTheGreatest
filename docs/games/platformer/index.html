@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ToadTheGreatest Platformer</title>
     <style>
-        html, body {
+        html,
+        body {
             overflow: hidden;
             height: 100%;
         }
@@ -141,7 +142,9 @@
         }
 
         /* Floating semi-transparent mobile controls along the bottom edges */
-        .control-btn, input, label {
+        .control-btn,
+        input,
+        label {
             position: absolute;
             bottom: 8px;
             width: 64px;
@@ -174,12 +177,14 @@
         #btn-jump {
             right: 8px;
         }
+
         #autojump {
             top: 20px;
             left: 8px;
             width: 32px;
             height: 32px;
         }
+
         label {
             top: 8px;
             left: 46px;
@@ -411,11 +416,11 @@
             }
 
             function tick() {
-                if (pl.nextlevel) {pl.sts.lvl += 1; pl.sts.lvl %= levels.length; pl.nextlevel = false; pl.pos.x = pl.st.x; pl.pos.y = pl.st.y; pl.vel.x = 0; pl.vel.y = 0; pl.coyotejump = 0;}
+                if (pl.nextlevel) { pl.sts.lvl += 1; pl.sts.lvl %= levels.length; pl.nextlevel = false; pl.pos.x = pl.st.x; pl.pos.y = pl.st.y; pl.vel.x = 0; pl.vel.y = 0; pl.coyotejump = 0; }
                 auto_jump = document.getElementById("autojump").checked;
                 // 1. Horizontal Acceleration & Friction
-                if (pl.velynextframe !== 0) {pl.vel.y = pl.velynextframe; pl.velynextframe = 0;}
-                
+                if (pl.velynextframe !== 0) { pl.vel.y = pl.velynextframe; pl.velynextframe = 0; }
+
                 if (input.left) pl.vel.x -= ACCEL;
                 if (input.right) pl.vel.x += ACCEL;
 
@@ -513,6 +518,28 @@
             }
             loop();
         }
+        function isMobileOrTablet() {
+            // Checks for touch screen and typical mobile/tablet widths
+            return (('ontouchstart' in window) || (navigator.maxTouchPoints > 0)) && window.innerWidth <= 1024;
+        }
+
+        function enterMobileFullscreen() {
+            if (!isMobileOrTablet()) return; // Do nothing on desktop
+
+            const elem = document.documentElement; // Makes the whole page fullscreen
+
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                if (elem.requestFullscreen) {
+                    elem.requestFullscreen().catch(err => console.log(err));
+                } else if (elem.webkitRequestFullscreen) { // Older Safari/Android support
+                    elem.webkitRequestFullscreen();
+                }
+            }
+        }
+
+        // Triggers automatically on the first tap anywhere on the screen
+        document.addEventListener('pointerdown', enterMobileFullscreen, { once: true });
+
     </script>
 </body>
 
