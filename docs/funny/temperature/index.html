@@ -15,6 +15,7 @@
             font-family: Arial, sans-serif;
             background-color: #444;
             color: #fff;
+            overflow: hidden;
         }
 
         .container {
@@ -129,13 +130,13 @@
     <div class="container">
         <div class="background">
             <div style="font-family: sans-serif;">
-                <img src="./fire.gif" style="position:absolute;justify-self: center; vertical-align: middle;z-index: 1;">
+                <img src="./fire.gif" style="position:absolute;justify-self: center; vertical-align: middle;z-index: 1; transform: translateY(-500px) translateX(25px);">
                 <svg id="angle-svg" width="220" height="220" viewBox="0 0 220 220"
                 style="position:absolute;justify-self: center; vertical-align: middle;">
                     <!-- Shaded angle wedge -->
-                    <path id="angle-wedge" fill="rgba(0, 123, 255, 0.15)" />
+                    <path id="angle-wedge" fill="#007bff26" />
                     <!-- Outer arc line -->
-                    <path id="angle-arc" fill="none" stroke="#007bff" stroke-width="2" />
+                    <path id="angle-arc" fill="none" stroke="#007bffff" stroke-width="2" />
                     <!-- Base ray (0 degrees) -->
                     <line x1="110" y1="110" x2="195" y2="110" stroke="#333" stroke-width="2" stroke-linecap="round" />
                     <!-- Dynamic ray -->
@@ -222,6 +223,8 @@
             const arcX = cx + arcRadius * Math.cos(rad);
             const arcY = cy - arcRadius * Math.sin(rad);
             const largeArcFlag = deg > 180 ? 1 : 0;
+            angleArc.setAttribute("stroke", getColorForValue(deg,tempScale)+"ff")
+            angleWedge.setAttribute("fill", getColorForValue(deg,tempScale)+"26")
 
             if (deg === 0) {
                 angleArc.setAttribute('d', '');
@@ -288,12 +291,6 @@
             { value: 50, color: '#22c55e' },
             { value: 100, color: '#ef4444' }
         ];
-
-        console.log(getColorForValue(0, tempScale));   // '#3b82f6' (Exact stop)
-        console.log(getColorForValue(25, tempScale));  // '#2fa4a7' (Halfway between blue & green)
-        console.log(getColorForValue(75, tempScale));  // '#89a333' (Halfway between green & red)
-        console.log(getColorForValue(120, tempScale)); // '#ef4444' (Clamped to max)
-
 
         // Run on page load
         displayCurrentTemperature();
