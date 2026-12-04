@@ -129,8 +129,9 @@
     <div class="container">
         <div class="background">
             <div style="font-family: sans-serif;">
+                <img src="./fire.gif" style="position:absolute;justify-self: center; vertical-align: middle;z-index: 1;">
                 <svg id="angle-svg" width="220" height="220" viewBox="0 0 220 220"
-                    style="border: 1px solid #ddd; border-radius: 8px;">
+                style="position:absolute;justify-self: center; vertical-align: middle;">
                     <!-- Shaded angle wedge -->
                     <path id="angle-wedge" fill="rgba(0, 123, 255, 0.15)" />
                     <!-- Outer arc line -->
@@ -148,7 +149,7 @@
             </div>
         </div>
     </div>
-    
+
     <script>
         const toggleButton = document.querySelector('.menu-toggle');
         const navLinks = document.querySelector('.nav-links');
@@ -236,6 +237,62 @@
                 angleWedge.setAttribute('d', `${arcPath} L ${cx} ${cy} Z`);
             }
         }
+
+        function getColorForValue(value, stops) {
+            // 1. Ensure stops are sorted by value ascending
+            const sorted = [...stops].sort((a, b) => a.value - b.value);
+
+            // 2. Clamp out-of-bounds values to the first or last stop
+            if (value <= sorted[0].value) return sorted[0].color;
+            if (value >= sorted[sorted.length - 1].value) return sorted[sorted.length - 1].color;
+
+            // 3. Find the two stops the value sits between
+            for (let i = 0; i < sorted.length - 1; i++) {
+                const start = sorted[i];
+                const end = sorted[i + 1];
+
+                if (value >= start.value && value <= end.value) {
+                    // Calculate how far (0.0 to 1.0) the value is between start and end
+                    const ratio = (value - start.value) / (end.value - start.value);
+                    return interpolateHex(start.color, end.color, ratio);
+                }
+            }
+        }
+
+        // Helper: Blends two hex colors by a 0–1 ratio
+        function interpolateHex(hex1, hex2, ratio) {
+            const parse = (hex) => {
+                const clean = hex.replace('#', '');
+                return [
+                    parseInt(clean.substring(0, 2), 16),
+                    parseInt(clean.substring(2, 4), 16),
+                    parseInt(clean.substring(4, 6), 16),
+                ];
+            };
+
+            const [r1, g1, b1] = parse(hex1);
+            const [r2, g2, b2] = parse(hex2);
+
+            const r = Math.round(r1 + (r2 - r1) * ratio);
+            const g = Math.round(g1 + (g2 - g1) * ratio);
+            const b = Math.round(b1 + (b2 - b1) * ratio);
+
+            const toHex = (n) => n.toString(16).padStart(2, '0');
+            return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+        }
+
+        // --- Example Usage ---
+        const tempScale = [
+            { value: 0, color: '#ffffff'},   
+            { value: 32, color: '#3b82f6' },
+            { value: 50, color: '#22c55e' },
+            { value: 100, color: '#ef4444' }
+        ];
+
+        console.log(getColorForValue(0, tempScale));   // '#3b82f6' (Exact stop)
+        console.log(getColorForValue(25, tempScale));  // '#2fa4a7' (Halfway between blue & green)
+        console.log(getColorForValue(75, tempScale));  // '#89a333' (Halfway between green & red)
+        console.log(getColorForValue(120, tempScale)); // '#ef4444' (Clamped to max)
 
 
         // Run on page load
