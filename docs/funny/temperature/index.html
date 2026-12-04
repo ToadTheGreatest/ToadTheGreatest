@@ -130,7 +130,7 @@
     <div class="container">
         <div class="background">
             <div style="font-family: sans-serif;">
-                <img src="./fire.gif" style="position:absolute;justify-self: center; vertical-align: middle;z-index: 1; transform: translateY(-500px) translateX(25px);">
+                <img id="FIRE" src="./fire.gif" style="position:absolute;justify-self: center; vertical-align: middle;z-index: 1; transform: translateY(-500px) translateX(25px);" hidden>
                 <svg id="angle-svg" width="220" height="220" viewBox="0 0 220 220"
                 style="position:absolute;justify-self: center; vertical-align: middle;">
                     <!-- Shaded angle wedge -->
@@ -226,6 +226,12 @@
             angleArc.setAttribute("stroke", getColorForValue(deg,tempScale)+"ff")
             angleWedge.setAttribute("fill", getColorForValue(deg,tempScale)+"26")
 
+            if (deg > 90) {
+                document.getElementById("FIRE").hidden=false;
+            } else {
+                document.getElementById("FIRE").hidden=true;
+            }
+
             if (deg === 0) {
                 angleArc.setAttribute('d', '');
                 angleWedge.setAttribute('d', '');
@@ -298,3 +304,9 @@
 </body>
 
 </html>
+
+<!--
+
+for (let x = 0; x<360; x++) {console.log(x); setAngle(x); await new Promise(resolve => setTimeout(resolve, 10))}
+
+-->
