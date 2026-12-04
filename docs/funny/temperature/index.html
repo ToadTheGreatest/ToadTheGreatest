@@ -176,7 +176,7 @@
                     try {
                         // 3. Fetch current weather from Open-Meteo (no API key needed)
                         // Change temperature_unit=fahrenheit to celsius if preferred
-                        const url = `https://open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m&temperature_unit=fahrenheit`;
+                        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m&temperature_unit=fahrenheit`;
 
                         const response = await fetch(url);
                         const data = await response.json();
