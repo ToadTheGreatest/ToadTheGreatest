@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inconvenient Thermometer</title>
+    <style>
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #444;
+            color: #fff;
+        }
+
+        .container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: calc(100vh - 48px);
+        }
+
+        .background {
+            display: flex;
+            justify-content: center;
+            background-color: #222;
+            border-radius: 30px;
+            width: 80vw;
+            height: 80vh;
+            padding: 20px;
+            align-content: center;
+            vertical-align: middle;
+            align-items: center;
+        }
+
+        h1 {
+            padding: 10px;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: transparent;
+            color: white;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .nav-links a {
+            color: #aaa;
+            text-decoration: none;
+        }
+
+        .nav-links a:hover {
+            color: #fff;
+            text-decoration: none;
+        }
+
+        .nav-links a.active {
+            text-decoration: underline;
+        }
+
+        .menu-toggle {
+            display: none;
+            font-size: 1.5rem;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            z-index: 1001;
+        }
+
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+
+            .nav-links {
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100vh;
+                width: 260px;
+                background: #333;
+                flex-direction: column;
+                padding: 4.5rem 2rem 2rem;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+                z-index: 1000;
+            }
+
+            .nav-links.open {
+                transform: translateX(0);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .nav-links {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">☰</button>
+        <ul class="nav-links">
+            <li><a href="../../">Home</a></li>
+            <li><a href="../../socials/">Socials</a></li>
+            <li><a href="../../happenings">Happenings</a></li>
+            <li><a href="../../songs/">Songs</a></li>
+            <li><a href="../../github-pages/">Websites</a></li>
+            <li><a class="active" href="../">Games</a></li>
+        </ul>
+    </nav>
+    <div class="container">
+        <div class="background">
+            <div style="font-family: sans-serif;">
+                <svg id="angle-svg" width="220" height="220" viewBox="0 0 220 220"
+                    style="border: 1px solid #ddd; border-radius: 8px;">
+                    <!-- Shaded angle wedge -->
+                    <path id="angle-wedge" fill="rgba(0, 123, 255, 0.15)" />
+                    <!-- Outer arc line -->
+                    <path id="angle-arc" fill="none" stroke="#007bff" stroke-width="2" />
+                    <!-- Base ray (0 degrees) -->
+                    <line x1="110" y1="110" x2="195" y2="110" stroke="#333" stroke-width="2" stroke-linecap="round" />
+                    <!-- Dynamic ray -->
+                    <line id="dynamic-ray" x1="110" y1="110" x2="195" y2="110" stroke="#333" stroke-width="2"
+                        stroke-linecap="round" />
+                    <!-- Vertex dot -->
+                    <circle cx="110" cy="110" r="4" fill="#333" />
+                </svg>
+
+                <span id="temp-unit">
+            </div>
+        </div>
+    </div>
+    <script>
+        const toggleButton = document.querySelector('.menu-toggle');
+        const navLinks = document.querySelector('.nav-links');
+
+        toggleButton.addEventListener('click', () => {
+            const isOpen = navLinks.classList.toggle('open');
+            toggleButton.setAttribute('aria-expanded', isOpen);
+            toggleButton.textContent = isOpen ? '✕' : '☰'; // Switches icon to X when open
+        });
+
+        async function displayCurrentTemperature() {
+            const tempElement = document.getElementById("temp-unit");
+
+            // 1. Check if the browser supports Geolocation
+            if (!navigator.geolocation) {
+                tempElement.textContent = "Geolocation not supported";
+                return;
+            }
+
+            // 2. Get the user's latitude and longitude
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    try {
+                        // 3. Fetch current weather from Open-Meteo (no API key needed)
+                        // Change temperature_unit=fahrenheit to celsius if preferred
+                        const url = `https://open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m&temperature_unit=fahrenheit`;
+
+                        const response = await fetch(url);
+                        const data = await response.json();
+
+                        // 4. Update the HTML with the temperature
+                        const temp = data.current.temperature_2m;
+                        const unit = data.current_units.temperature_2m;
+                        tempElement.textContent = `${unit}`;
+                        setAngle(temp);
+                    } catch (error) {
+                        tempElement.textContent = "Failed to fetch weather data";
+                        console.error(error);
+                    }
+                },
+                (error) => {
+                    tempElement.textContent = "Location permission denied";
+                    console.error(error);
+                }
+            );
+        }
+        const cx = 110, cy = 110; // Center vertex coordinates
+        const rayLength = 85;
+        const arcRadius = 35;
+
+        const dynamicRay = document.getElementById('dynamic-ray');
+        const angleArc = document.getElementById('angle-arc');
+        const angleWedge = document.getElementById('angle-wedge');
+
+        function setAngle(deg) {
+            // Normalize angle between 0 and 360
+            deg = ((deg % 360) + 360) % 360;
+            const rad = (deg * Math.PI) / 180;
+
+            // 1. Update dynamic ray endpoint (subtracting sin because SVG Y goes down)
+            const rayX = cx + rayLength * Math.cos(rad);
+            const rayY = cy - rayLength * Math.sin(rad);
+            dynamicRay.setAttribute('x2', rayX);
+            dynamicRay.setAttribute('y2', rayY);
+
+            // 2. Update the arc and shaded wedge
+            const arcX = cx + arcRadius * Math.cos(rad);
+            const arcY = cy - arcRadius * Math.sin(rad);
+            const largeArcFlag = deg > 180 ? 1 : 0;
+
+            if (deg === 0) {
+                angleArc.setAttribute('d', '');
+                angleWedge.setAttribute('d', '');
+            } else if (deg === 360) {
+                // Full circle fallback since SVG arcs can't start and end at the exact same point
+                const fullCircle = `M ${cx + arcRadius} ${cy} A ${arcRadius} ${arcRadius} 0 1 0 ${cx - arcRadius} ${cy} A ${arcRadius} ${arcRadius} 0 1 0 ${cx + arcRadius} ${cy}`;
+                angleArc.setAttribute('d', fullCircle);
+                angleWedge.setAttribute('d', fullCircle);
+            } else {
+                const arcPath = `M ${cx + arcRadius} ${cy} A ${arcRadius} ${arcRadius} 0 ${largeArcFlag} 0 ${arcX} ${arcY}`;
+                angleArc.setAttribute('d', arcPath);
+                angleWedge.setAttribute('d', `${arcPath} L ${cx} ${cy} Z`);
+            }
+        }
+
+
+        // Run on page load
+        displayCurrentTemperature();
+    </script>
+</body>
+
+</html>
