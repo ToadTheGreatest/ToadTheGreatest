@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title></title>
+    <style>
+        @keyframes scroll-down {
+            from {
+                background-position: 0 0;
+            }
+
+            to {
+                background-position: 0 6px;
+                /* Positive Y-value moves the pattern downward */
+            }
+        }
+
+        body {
+            font-size: 12pt;
+            background-color: #333;
+            color: #0f0;
+            font-family: monospace;
+        }
+
+        progress {
+            height: 50px;
+            width: 40vw;
+        }
+
+        .card {
+            justify-content: center;
+            background-color: #444;
+            box-shadow: 0 4px 12px rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            width: 60vw;
+            justify-content: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: repeating-linear-gradient(0deg,
+                    #33ff3312,
+                    #33ff3312 2px,
+                    transparent 2px,
+                    transparent 6px);
+            transition: width 0.3s steps(10, end);
+            animation: scroll-down 0.4s linear infinite;
+        }
+
+        .container {
+            justify-content: center;
+            display: flex;
+            align-items: center;
+            margin: 60px;
+        }
+
+        label {
+            margin: 20px;
+        }
+
+        progress {
+            accent-color: #00ff00;
+            width: 50vw
+        }
+
+        span {
+            margin: 20px;
+        }
+
+        input {
+            background-color: #222;
+            color: #00ff00;
+            border-radius: 5px;
+            border-color: #00ff00;
+            border-style: solid;
+            border-width: 2px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="card">
+            <label for="percent-until-xmas" id="percent-xmas">Percent Until Christmas:</label><br>
+            <progress id="percent-until-xmas" value="70" max="100"></progress><br>
+            <span id="time-until-xmas"></span>
+        </div>
+        <script>
+            function getTimeUntilChristmas() {
+                const now = new Date();
+                let christmasYear = now.getFullYear();
+
+                // If it's currently December 25th or later, target next year
+                if (now.getMonth() === 11 && now.getDate() >= 25) {
+                    christmasYear += 1;
+                }
+
+                // Month is 0-indexed, so 11 is December
+                const nextChristmas = new Date(christmasYear, 11, 25, 0, 0, 0);
+                const diffMs = nextChristmas - now;
+
+                // Time unit conversions in milliseconds
+                const msPerSecond = 1000;
+                const msPerMinute = msPerSecond * 60;
+                const msPerHour = msPerMinute * 60;
+                const msPerDay = msPerHour * 24;
+
+                // Calculate remaining units
+                const days = Math.floor(diffMs / msPerDay);
+                const hours = Math.floor((diffMs % msPerDay) / msPerHour);
+                const minutes = Math.floor((diffMs % msPerHour) / msPerMinute);
+                const seconds = Math.floor((diffMs % msPerMinute) / msPerSecond);
+                const milliseconds = Math.floor(diffMs % msPerSecond);
+
+                return [days, hours, minutes, seconds, milliseconds];
+            }
+
+            function getDecemberChristmasProgress() {
+                const now = new Date();
+                const year = now.getFullYear();
+
+                // Month 11 is December (0-indexed)
+                const startOfMonth = new Date(year, 11, 1, 0, 0, 0);
+                const christmas = new Date(year, 11, 25, 0, 0, 0);
+
+                // If it's before December 1st, progress is 0%
+                if (now < startOfMonth) return 0;
+
+                // If it's on or after December 25th, progress is 100%
+                if (now >= christmas) return 100;
+
+                const totalDuration = christmas - startOfMonth;
+                const elapsed = now - startOfMonth;
+
+                // Return the raw unrounded number so <progress> gets full precision
+                return (elapsed / totalDuration) * 100;
+            }
+
+            function update() {
+                const progress = getDecemberChristmasProgress();
+
+                // Pass raw number to the progress bar
+                document.getElementById("percent-until-xmas").value = progress;
+
+                // Format to 5 decimal places and pad the front with zeros to keep a fixed 8-character width (e.g., "04.12345")
+                const formattedPercent = progress.toFixed(5).padStart(8, "0");
+                document.getElementById("percent-xmas").textContent = "Percentage until Christmas: " + formattedPercent + "%";
+
+                const timeuntil = getTimeUntilChristmas();
+                const formattedMiliseconds = timeuntil[4].toString().padStart(3, "0");
+                document.getElementById("time-until-xmas").textContent = "Time until Christmas: " + timeuntil[0] + " Days, " + timeuntil[1] + " Hours, " + timeuntil[2] + " Minutes, " + timeuntil[3] + " Seconds, and " + formattedMiliseconds + " Milliseconds.";
+
+                window.requestAnimationFrame(update);
+            }
+
+            window.requestAnimationFrame(update);
+
+        </script>
+    </div>
+    <div class="container">
+        <div class="card">
+            <label for="target-date">Target Date:</label>
+            <input type="date" id="target-date"><br><br>
+
+            <label for="percent-until" id="percent">Percent Until: 00.00000%</label><br>
+            <progress id="percent-until" value="0" max="100"></progress><br>
+            <span id="time-until">Select a future date to begin.</span>
+        </div>
+        <script>
+            let targetDate = null;
+
+            const dateInput = document.getElementById("target-date");
+            const progressBar = document.getElementById("percent-until");
+            const percentLabel = document.getElementById("percent");
+            const timeUntilSpan = document.getElementById("time-until");
+
+            // Listen for when the user selects or changes the date
+            dateInput.addEventListener("change", function () {
+                if (!this.value) {
+                    targetDate = null;
+                    return;
+                }
+
+                // Parse "YYYY-MM-DD" at local midnight
+                const [year, month, day] = this.value.split("-").map(Number);
+                targetDate = new Date(year, month - 1, day, 0, 0, 0);
+            });
+
+            function getTimeUntilTarget(now, target) {
+                const diffMs = Math.max(0, target - now);
+
+                const msPerSecond = 1000;
+                const msPerMinute = msPerSecond * 60;
+                const msPerHour = msPerMinute * 60;
+                const msPerDay = msPerHour * 24;
+
+                const days = Math.floor(diffMs / msPerDay);
+                const hours = Math.floor((diffMs % msPerDay) / msPerHour);
+                const minutes = Math.floor((diffMs % msPerHour) / msPerMinute);
+                const seconds = Math.floor((diffMs % msPerMinute) / msPerSecond);
+                const milliseconds = Math.floor(diffMs % msPerSecond);
+
+                return [days, hours, minutes, seconds, milliseconds];
+            }
+
+            function getMonthProgress(now, target) {
+                // 1st day of the current month at 00:00:00
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+
+                if (now >= target) return 100;
+                if (now <= startOfMonth) return 0;
+
+                const totalDuration = target - startOfMonth;
+                const elapsed = now - startOfMonth;
+
+                return (elapsed / totalDuration) * 100;
+            }
+
+            function updatec() {
+                if (targetDate) {
+                    const now = new Date();
+                    const progress = getMonthProgress(now, targetDate);
+
+                    progressBar.value = progress;
+
+                    // Keep string length fixed at 8 chars (e.g., "04.12345" or "100.0000")
+                    const formattedPercent = progress >= 100
+                        ? "100.0000"
+                        : progress.toFixed(5).padStart(8, "0");
+
+                    percentLabel.textContent = "Percent Until: " + formattedPercent + "%";
+
+                    if (now >= targetDate) {
+                        timeUntilSpan.textContent = "Time's up! Target date reached.";
+                    } else {
+                        const [days, hours, minutes, seconds, milliseconds] = getTimeUntilTarget(now, targetDate);
+                        const formattedMilliseconds = milliseconds.toString().padStart(3, "0");
+                        timeUntilSpan.textContent = `Time until target: ${days} Days, ${hours} Hours, ${minutes} Minutes, ${seconds} Seconds, and ${formattedMilliseconds} milliseconds.`;
+                    }
+                }
+
+                window.requestAnimationFrame(updatec);
+            }
+
+            window.requestAnimationFrame(updatec);
+
+        </script>
+    </div>
+
+</body>
+
+</html>
