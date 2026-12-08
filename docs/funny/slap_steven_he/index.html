@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Slap Steven He!</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: #111;
+      overflow: hidden;
+      font-family: system-ui, sans-serif;
+    }
+    video {
+      width: 80vw;
+      max-width: 800px;
+    }
+    #damageText {
+      margin-top: 24px;
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: clamp(2rem, 5vw, 4rem);
+      color: #ff2a2a;
+      letter-spacing: 3px;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #damageText.show {
+      opacity: 1;
+    }
+    #soundHint {
+      position: fixed;
+      top: 16px;
+      color: #aaa;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="soundHint">Click anywhere once to unlock audio</div>
+
+  <video id="video" src="/slap_steven_he/slap.mp4" muted playsinline preload="auto"></video>
+  <div id="damageText">EMOTIONAL DAMAGE</div>
+
+  <!-- Your two split audio files -->
+  <audio id="emotionalAudio" src="/slap_steven_he/emotional.mp3" preload="auto"></audio>
+  <audio id="damageAudio" src="/slap_steven_he/damage.mp3" preload="auto"></audio>
+
+  <script>
+    const video = document.getElementById('video');
+    const damageText = document.getElementById('damageText');
+    const emotionalAudio = document.getElementById('emotionalAudio');
+    const damageAudio = document.getElementById('damageAudio');
+    const soundHint = document.getElementById('soundHint');
+
+    const SLAP_TIME = 5.75; // Timestamp when slipper hits -> plays emotional.mp3
+    let targetTime = 0;
+    let playedEmotional = false;
+    let playedDamage = false;
+
+    // Unlock browser audio on first click anywhere
+    window.addEventListener('pointerdown', () => {
+      soundHint.style.display = 'none';
+    }, { once: true });
+
+    video.addEventListener('loadedmetadata', () => {
+      video.currentTime = 0;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!video.duration) return;
+
+      const rangeWidth = 500;
+      const startX = (window.innerWidth - rangeWidth) / 2;
+
+      const rawPercentage = (e.clientX - startX) / rangeWidth;
+      const clamped = Math.max(0, Math.min(1, rawPercentage));
+
+      const progress = 1 - clamped;
+      targetTime = progress * video.duration;
+
+      // 1. At 5.75s (slap impact): play emotional.mp3
+      if (targetTime >= SLAP_TIME && !playedEmotional) {
+        playedEmotional = true;
+        emotionalAudio.currentTime = 0;
+        emotionalAudio.play().catch(() => {});
+      } else if (targetTime < SLAP_TIME - 1.0) {
+        playedEmotional = false;
+      }
+
+      // 2. At the end of the video (95%+): show text + play damage.mp3
+      if (progress >= 0.95 && !playedDamage) {
+        playedDamage = true;
+        damageText.classList.add('show');
+        damageAudio.currentTime = 0;
+        damageAudio.play().catch(() => {});
+      } else if (progress < 0.85) {
+        playedDamage = false;
+        damageText.classList.remove('show');
+      }
+    });
+
+    function updateFrame() {
+      if (video.duration && !video.seeking && Math.abs(video.currentTime - targetTime) > 0.01) {
+        video.currentTime = targetTime;
+      }
+      requestAnimationFrame(updateFrame);
+    }
+
+    requestAnimationFrame(updateFrame);
+  </script>
+
+</body>
+</html>
