@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Slap Steven He!</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inconvenient Thermometer</title>
   <style>
-    html, body {
+    html,
+    body {
+      height: 100%;
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -22,11 +23,116 @@
       user-select: none;
       -webkit-user-select: none;
     }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #444;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    .container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: calc(100vh - 48px);
+    }
+
+    .background {
+      display: flex;
+      justify-content: center;
+      background-color: #222;
+      border-radius: 30px;
+      width: 80vw;
+      height: 80vh;
+      padding: 20px;
+      align-content: center;
+      vertical-align: middle;
+      align-items: center;
+    }
+
+    h1 {
+      padding: 10px;
+    }
+
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem;
+      background: transparent;
+      color: white;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 1.5rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .nav-links a {
+      color: #aaa;
+      text-decoration: none;
+    }
+
+    .nav-links a:hover {
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .nav-links a.active {
+      text-decoration: underline;
+    }
+
+    .menu-toggle {
+      display: none;
+      font-size: 1.5rem;
+      background: none;
+      border: none;
+      color: white;
+      cursor: pointer;
+      z-index: 1001;
+    }
+
+    @media (max-width: 768px) {
+      .menu-toggle {
+        display: block;
+      }
+
+      .nav-links {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100vh;
+        width: 260px;
+        background: #333;
+        flex-direction: column;
+        padding: 4.5rem 2rem 2rem;
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+        z-index: 1000;
+      }
+
+      .nav-links.open {
+        transform: translateX(0);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .nav-links {
+        width: 100%;
+      }
+    }
+
     video {
       width: 90vw;
       max-width: 800px;
       pointer-events: none;
     }
+
     #damageText {
       margin-top: 24px;
       font-family: Impact, 'Arial Black', sans-serif;
@@ -37,9 +143,11 @@
       opacity: 0;
       pointer-events: none;
     }
+
     #damageText.show {
       opacity: 1;
     }
+
     #soundHint {
       position: fixed;
       top: 16px;
@@ -50,15 +158,31 @@
     }
   </style>
 </head>
+
 <body>
+  <nav class="navbar">
+    <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">☰</button>
+    <ul class="nav-links">
+      <li><a href="../../">Home</a></li>
+      <li><a href="../../socials/">Socials</a></li>
+      <li><a href="../../happenings">Happenings</a></li>
+      <li><a href="../../songs/">Songs</a></li>
+      <li><a href="../../github-pages/">Websites</a></li>
+      <li><a href="../../games">Games</a></li>
+      <li><a class="active" href="../">Funny</a></li>
+    </ul>
+  </nav>
+  <div class="container">
+    <div class="background">
+      <div id="soundHint">Tap or swipe anywhere to start slapping!</div>
 
-  <div id="soundHint">Tap or swipe anywhere to start slapping!</div>
+      <video id="video" src="slap.mp4" muted playsinline webkit-playsinline preload="auto"></video>
+      <div id="damageText">EMOTIONAL DAMAGE</div>
 
-  <video id="video" src="slap.mp4" muted playsinline webkit-playsinline preload="auto"></video>
-  <div id="damageText">EMOTIONAL DAMAGE</div>
-
-  <audio id="emotionalAudio" src="emotional.mp3" preload="auto"></audio>
-  <audio id="damageAudio" src="damage.mp3" preload="auto"></audio>
+      <audio id="emotionalAudio" src="emotional.mp3" preload="auto"></audio>
+      <audio id="damageAudio" src="damage.mp3" preload="auto"></audio>
+    </div>
+  </div>
 
   <script>
     const video = document.getElementById('video');
@@ -95,7 +219,7 @@
     }
 
     window.addEventListener('touchstart', unlockAudio, { once: true });
-    window.addEventListener('keydown', unlockAudio(), { once: true});
+    window.addEventListener('keydown', unlockAudio(), { once: true });
     window.addEventListener('pointerdown', unlockAudio, { once: true });
 
     video.addEventListener('loadedmetadata', () => {
@@ -119,7 +243,7 @@
       if (targetTime >= SLAP_TIME && !playedEmotional) {
         playedEmotional = true;
         emotionalAudio.currentTime = 0;
-        emotionalAudio.play().catch(() => {});
+        emotionalAudio.play().catch(() => { });
       } else if (targetTime < SLAP_TIME - 1.0) {
         playedEmotional = false;
       }
@@ -129,7 +253,7 @@
         playedDamage = true;
         damageText.classList.add('show');
         damageAudio.currentTime = 0;
-        damageAudio.play().catch(() => {});
+        damageAudio.play().catch(() => { });
       } else if (progress < 0.85) {
         playedDamage = false;
         damageText.classList.remove('show');
@@ -158,6 +282,6 @@
 
     requestAnimationFrame(updateFrame);
   </script>
-
 </body>
+
 </html>
