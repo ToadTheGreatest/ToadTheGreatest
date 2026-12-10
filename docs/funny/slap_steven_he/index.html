@@ -230,7 +230,7 @@
       if (!video.duration) return;
 
       // Uses 300px on desktop, or 75% of screen width on narrow phones
-      const rangeWidth = Math.min(300, window.innerWidth * 0.75);
+      const rangeWidth = Math.min(600, window.innerWidth * 0.95);
       const startX = (window.innerWidth - rangeWidth) / 2;
 
       const rawPercentage = (clientX - startX) / rangeWidth;
