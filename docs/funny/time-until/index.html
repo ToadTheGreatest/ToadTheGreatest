@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+o<!DOCTYPE html>
 <html>
 
 <head>
@@ -149,6 +149,7 @@
                 const timeuntil = getTimeUntilChristmas();
                 const formattedMiliseconds = timeuntil[4].toString().padStart(3, "0");
                 document.getElementById("time-until-xmas").textContent = "Time until Christmas: " + timeuntil[0] + " Days, " + timeuntil[1] + " Hours, " + timeuntil[2] + " Minutes, " + timeuntil[3] + " Seconds, and " + formattedMiliseconds + " Milliseconds.";
+                document.querySelector("title").textContent = "Time until Christmas: " + timeuntil[0] + " Days, " + timeuntil[1] + " Hours, " + timeuntil[2] + " Minutes, " + timeuntil[3] + " Seconds, and " + formattedMiliseconds + " Milliseconds.";
 
                 window.requestAnimationFrame(update);
             }
