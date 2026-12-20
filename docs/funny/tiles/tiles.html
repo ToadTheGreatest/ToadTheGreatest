@@ -30,19 +30,20 @@
     // CONFIGURATION (Edit these values)
     // ==========================================
     const CONFIG = {
-        tileSize: 1.5,          // Width/length of each tile
+        tileSize: 1.0,          // Width/length of each tile
         tileGap: 0.14,          // Space between tiles
         tileThickness: 0.25,    // Height/thickness of the flat tile
         cornerRadius: 0.18,     // Roundness of the tile corners
+        tilesVertical: 16,      // Number of tiles visible from top to bottom
         maxLift: 0.5,           // How high the tiles lift when hovered
-        gradientRadius: 6.5,    // Radius of the mouse hover circle gradient
+        gradientRadius: 5.5,    // Radius of the mouse hover circle gradient
         baseColor: '#e8dcc4',   // Beige at the bottom
         topColor: '#d9362b',    // Red at the top
         soundVolume: 0.08,      // Volume of the settle click (0.0 to 1.0)
         cursorScale: 0.9,       // Size of the 3D cursor
         cursorThickness: 0.22,  // Thickness/height of the 3D cursor
         cursorColor: '#ffffff', // Color of the 3D cursor
-        cursorYOffset: 0.25,    // Extra height above the raised tile top
+        cursorYOffset: 0.5,    // Extra height above the raised tile top
         cursorRotationDeg: -65  // Rotation in degrees
     };
 
@@ -97,7 +98,16 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.body.appendChild(renderer.domElement);
 
-    let frustumSize = 18;
+    // Camera angles: looking 30 degrees down and at a 45 degree angle
+    const dist = 50;
+    const pitch = THREE.MathUtils.degToRad(30);
+    const yaw = THREE.MathUtils.degToRad(45);
+
+    // Calculate frustum height so exactly CONFIG.tilesVertical fit top to bottom
+    const spacing = CONFIG.tileSize + CONFIG.tileGap;
+    const tileScreenHeight = spacing * Math.SQRT2 * Math.sin(pitch);
+    const frustumSize = CONFIG.tilesVertical * tileScreenHeight;
+
     const aspect = window.innerWidth / window.innerHeight;
     const camera = new THREE.OrthographicCamera(
         frustumSize * aspect / -2,
@@ -107,11 +117,6 @@
         0.1,
         200
     );
-
-    // Position camera: looking 30 degrees down and at a 45 degree angle
-    const dist = 50;
-    const pitch = THREE.MathUtils.degToRad(30);
-    const yaw = THREE.MathUtils.degToRad(45);
 
     camera.position.set(
         dist * Math.cos(pitch) * Math.sin(yaw),
@@ -252,7 +257,6 @@
     const tileGroup = new THREE.Group();
     scene.add(tileGroup);
 
-    const spacing = CONFIG.tileSize + CONFIG.tileGap;
     const gridRadius = 32;
 
     for (let x = -gridRadius; x <= gridRadius; x++) {
